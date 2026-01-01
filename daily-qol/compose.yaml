@@ -1,0 +1,33 @@
+services:
+  memos:
+    image: neosmemo/memos:stable
+    container_name: memos
+    ports:
+      - ${MEMOS_HOST_PORT}:${MEMOS_HOST_PORT}
+    volumes:
+      - ./memos:/var/opt/memos
+    environment:
+      - MEMOS_MODE=prod
+      - MEMOS_ADDR=0.0.0.0
+      - MEMOS_PORT=${MEMOS_HOST_PORT}
+      - MEMOS_DATA=/var/opt/memos
+    restart: unless-stopped
+  
+  linkding:
+    container_name: linkding
+    image: sissbruecker/linkding:latest
+    environment:
+      - LD_SUPERUSER_NAME=${LD_SUPERUSER_NAME}
+      - LD_SUPERUSER_PASSWORD=${LD_SUPERUSER_PASSWORD}
+    ports:
+      - ${LD_HOST_PORT}:${LD_HOST_PORT}
+    volumes:
+      - "./linkding/config:/etc/linkding/data"
+    restart: unless-stopped
+
+  bentopdf:
+    image: bentopdf/bentopdf-simple:latest
+    container_name: bentopdf
+    ports:
+      - "${BENTOPDF_HOST_PORT}:8080"
+    restart: unless-stopped

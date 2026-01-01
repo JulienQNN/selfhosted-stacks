@@ -1,0 +1,158 @@
+networks:
+  tunnel:
+  media:
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+    environment:
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+    networks:
+      - tunnel
+    restart: unless-stopped
+
+  gluetun:
+    image: qmcgaw/gluetun:v3.40.0
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE}
+      - FIREWALL_VPN_INPUT_PORTS=${FIREWALL_VPN_INPUT_PORTS}
+      - WIREGUARD_ENDPOINT_IP=${WIREGUARD_ENDPOINT_IP}
+      - WIREGUARD_ENDPOINT_PORT=${WIREGUARD_ENDPOINT_PORT}
+      - WIREGUARD_PUBLIC_KEY=${WIREGUARD_PUBLIC_KEY}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_PRESHARED_KEY=${WIREGUARD_PRESHARED_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE='{"auth":"apikey","apikey":"${GLUETUN_API_KEY}"}'
+    volumes:
+      - ./gluetun/config:/config
+    ports:
+      - ${QBITWEBUI_PORT}:${QBITWEBUI_PORT}/tcp
+      - ${QBITTORRENT_PORT}:${QBITTORRENT_PORT}/tcp
+      - ${QB_CONTROL_SERVER_PORT}:${QB_CONTROL_SERVER_PORT} # Control Server
+    networks:
+      - media
+    restart: unless-stopped
+
+  jellyfin:
+    image: ghcr.io/linuxserver/jellyfin:10.10.7
+    container_name: jellyfin
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+    volumes:
+      - ./jellyfin/config:/config
+      - ${MEDIA_SHARE}:/data/media
+      - ./cache:/cache
+    ports:
+      - ${JELLYFIN_PORT}:${JELLYFIN_PORT}
+    networks:
+      - tunnel
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: "service:gluetun"
+    depends_on:
+      - gluetun
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT=${QBITWEBUI_PORT}
+      - TORRENTING_PORT=${QBITTORRENT_PORT}
+      - DOCKER_MODS=${DOCKER_MODS}
+      - UMASK=002
+    volumes:
+      - ./qbittorent/config:/config
+      - ${MEDIA_SHARE}:/data/media
+      - ${DL_SHARE}:/data/downloads
+    restart: unless-stopped
+
+  qui:
+    image: ghcr.io/autobrr/qui:latest
+    container_name: qui
+    ports:
+      - ${QUI_PORT}:${QUI_PORT}
+    volumes:
+      - ./qui/config:/config
+    networks:
+      - media
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./radarr/config:/config
+      - ${MEDIA_SHARE}:/data
+      - ${DL_SHARE}:/data/downloads
+    ports:
+      - ${RADARR_PORT}:${RADARR_PORT}
+    networks:
+      - media
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./sonarr/config:/config
+      - ${MEDIA_SHARE}:/data
+      - ${DL_SHARE}:/data/downloads
+    ports:
+      - ${SONARR_PORT}:${SONARR_PORT}
+    networks:
+      - media
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ./prowlarr/config:/config
+    ports:
+      - ${PROWLARR_PORT}:${PROWLARR_PORT}
+    networks:
+      - media
+    restart: unless-stopped
+
+  autobrr:
+    container_name: autobrr
+    image: ghcr.io/autobrr/autobrr:latest
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+    volumes:
+      - ./autobrr/config:/config
+    ports:
+      - ${AUTOBRR_PORT}:${AUTOBRR_PORT}
+    networks:
+      - media
+    restart: unless-stopped

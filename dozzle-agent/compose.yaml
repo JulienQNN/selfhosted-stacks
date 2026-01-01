@@ -1,0 +1,10 @@
+services:
+  dozzle-agent:
+    container_name: dozzle-agent
+    image: amir20/dozzle:latest
+    command: agent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - ${DOZZLE_AGENT_PORT}:${DOZZLE_AGENT_PORT}
+    restart: unless-stopped

@@ -1,0 +1,24 @@
+services:
+  zerobyte:
+    image: ghcr.io/nicotsx/zerobyte:v0.20
+    container_name: zerobyte
+    cap_add:
+      - SYS_ADMIN
+    ports:
+      - ${ZEROBYTE_PORT}:${ZEROBYTE_PORT}
+    devices:
+      - /dev/fuse:/dev/fuse
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /var/lib/zerobyte:/var/lib/zerobyte
+
+      # Komodo and Immich data folders to back up
+      - ${HOST_KOMODO_DATA_DIR}:/komodo
+      - ${HOST_IMMICH_LIBRARY_DIR}:/immich
+
+      # Windows folders for saving backups
+      - ${HOST_BACKUP_C_DIR}:/backups_NAS_C
+      - ${HOST_BACKUP_D_DIR}:/backups_NAS_D
+    restart: unless-stopped

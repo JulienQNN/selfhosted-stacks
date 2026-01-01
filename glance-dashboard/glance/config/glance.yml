@@ -1,0 +1,24 @@
+# =======================
+# BRANDING SETTINGS
+# =======================
+
+# https://github.com/glanceapp/glance/blob/main/docs/configuration.md#branding
+branding:
+  hide-footer: true
+
+# =======================
+# THEME SETTINGS
+# =======================
+
+# https://github.com/glanceapp/glance/blob/main/docs/configuration.md#the-config-file
+theme:
+  $include: theme.yml
+
+# =======================
+# PAGES
+# =======================
+
+# https://github.com/glanceapp/glance/blob/main/docs/configuration.md#the-config-file
+
+pages:
+  - $include: home.yml

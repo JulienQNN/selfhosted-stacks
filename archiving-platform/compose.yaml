@@ -1,0 +1,30 @@
+services:
+  papra:
+    image: ghcr.io/papra-hq/papra:latest
+    container_name: papra
+    environment:
+      - AUTH_SECRET=${AUTH_SECRET}
+      - APP_BASE_URL=${APP_BASE_URL}
+      - INGESTION_FOLDER_IS_ENABLED=true
+    ports:
+      - ${PAPRA_PORT}:${PAPRA_PORT}
+    volumes:
+      - ./papra/config:/app/app-data
+      - ./papra/documents:/app/ingestion
+    user: 0:0
+    restart: unless-stopped
+  
+  attachment-downloader:
+    image: jantek/attachment-downloader:1.2.7
+    environment:
+      AD_HOST: imap.gmail.com
+      AD_USERNAME: ${AD_USERNAME}
+      AD_PASSWORD: ${AD_PASSWORD}
+      AD_DOWNLOAD_FOLDER: /tmp/ingestion
+      AD_SENT_TO_REGEX: ${AD_SENT_TO_REGEX}
+      AD_IMAP_FOLDER: INBOX
+      AD_INTERVAL: 300
+      AD_DELETE: 1
+    volumes:
+      - ./papra/documents/${PAPRA_ORG}:/tmp/ingestion
+    restart: unless-stopped

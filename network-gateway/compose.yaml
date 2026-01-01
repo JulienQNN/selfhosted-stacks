@@ -1,0 +1,65 @@
+services:
+  traefik:
+    container_name: traefik
+    image: traefik:latest
+    command:
+      - "--providers.docker=false"
+      - "--configFile=/config/traefik.yml"
+      - "--providers.file.directory=/config/dynamic"
+    environment:
+      - CF_API_EMAIL=${CF_API_EMAIL}
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+      - ACME_EMAIL=${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./traefik/config:/config
+      - ./traefik/letsencrypt:/letsencrypt
+    restart: unless-stopped
+
+  adguardhome:
+    image: "adguard/adguardhome:latest"
+    container_name: "adguard"
+    hostname: "adguard"
+    volumes:
+      - "/etc/adguard/work:/opt/adguardhome/work"
+      - "/etc/adguard/config:/opt/adguardhome/conf"
+    ports:
+      # Plain DNS
+      - "53:53/tcp"
+      - "53:53/udp"
+      # AdGuard Home Admin Panel as well as DNS-over-HTTPS
+      - "81:80/tcp"
+      - "444:443/tcp"
+      - "444:443/udp"
+      - "3000:3000/tcp"
+      # DNS-over-TLS
+      - "853:853/tcp"
+      # DNS-over-QUIC
+      - "784:784/udp"
+      - "853:853/udp"
+      - "8853:8853/udp"
+      # DNSCrypt
+      - "5443:5443/tcp"
+      - "5443:5443/udp"
+    restart: "unless-stopped"
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: tailscale
+    network_mode: "host"
+    hostname: pi-tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TS_AUTHKEY=${TSKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_EXTRA_ARGS=--hostname=pi-taiscale --advertise-routes=192.168.0.xx/24
+    volumes:
+      - /etc/tailscale/config:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped

@@ -1,0 +1,222 @@
+tls:
+  stores:
+    default:
+      defaultGeneratedCert:
+        resolver: cloudflare
+        domain:
+          main: "your_domain"
+          sans:
+            - "*.your_domain"
+
+http:
+  routers:
+    sonarr:
+      rule: "Host(`sonarr.your_domain`)"
+      entryPoints: [websecure]
+      service: sonarr-service
+      tls: {}
+
+    radarr:
+      rule: "Host(`radarr.your_domain`)"
+      entryPoints: [websecure]
+      service: radarr-service
+      tls: {}
+
+    prowlarr:
+      rule: "Host(`prowlarr.your_domain`)"
+      entryPoints: [websecure]
+      service: prowlarr-service
+      tls: {}
+
+    jellyfin:
+      rule: "Host(`jellyfin.your_domain`)"
+      entryPoints: [websecure]
+      service: jellyfin-service
+      tls: {}
+
+    jellyseerr:
+      rule: "Host(`jellyseerr.your_domain`)"
+      entryPoints: [websecure]
+      service: jellyseerr-service
+      tls: {}
+
+    autobrr:
+      rule: "Host(`autobrr.your_domain`)"
+      entryPoints: [websecure]
+      service: autobrr-service
+      tls: {}
+    
+    qui:
+      rule: "Host(`qui.your_domain`)"
+      entryPoints: [websecure]
+      service: qui-service
+      tls: {}
+
+    dozzle:
+      rule: "Host(`dozzle.your_domain`)"
+      entryPoints: [websecure]
+      service: dozzle-service
+      tls: {}
+
+    qbittorrent:
+      rule: "Host(`qb.your_domain`)"
+      entryPoints: [websecure]
+      service: qbittorrent-service
+      tls: {}
+
+    adguard:
+      rule: "Host(`adguard.your_domain`)"
+      entryPoints: [websecure]
+      service: adguard-service
+      tls: {}
+
+    papra:
+      rule: "Host(`papra.your_domain`)"
+      entryPoints: [websecure]
+      service: papra-service
+      tls: {}
+    
+    immich:
+      rule: "Host(`immich.your_domain`)"
+      entryPoints: [websecure]
+      service: immich-service
+      tls: {}
+
+    linkding:
+      rule: "Host(`linkding.your_domain`)"
+      entryPoints: [websecure]
+      service: linkding-service
+      tls: {}
+
+    bentopdf:
+      rule: "Host(`bentopdf.your_domain`)"
+      entryPoints: [websecure]
+      service: bentopdf-service
+      tls: {}
+
+    zerobyte:
+      rule: "Host(`zerobyte.your_domain`)"
+      entryPoints: [websecure]
+      service: zerobyte-service
+      tls: {}
+
+    komodo:
+      rule: "Host(`komodo.your_domain`)"
+      entryPoints: [websecure]
+      service: komodo-service
+      tls: {}
+
+    glance:
+      rule: "Host(`glance.your_domain`)"
+      entryPoints: [websecure]
+      service: glance-service
+      tls: {}
+    
+    memos:
+      rule: "Host(`memos.your_domain`)"
+      entryPoints: [websecure]
+      service: memos-service
+      tls: {}
+
+    nas-interface:
+      rule: "Host(`nas.your_domain`)"
+      entryPoints: [websecure]
+      service: nas-interface
+      tls: {}
+
+  services:
+    sonarr-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:8989"
+
+    radarr-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:7878"
+
+    prowlarr-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:9696"
+
+    jellyfin-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:8096"
+
+    jellyseerr-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:5055"
+
+    autobrr-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:7474"
+    
+    qui-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:7476"
+
+    dozzle-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:9998"
+
+    qbittorrent-service:
+      loadBalancer:
+        passHostHeader: false
+        servers:
+          - url: "http://192.168.1.xx:8080"
+
+    adguard-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:81"
+
+    papra-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:1221"
+    
+    immich-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:2283"
+
+    linkding-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:9090"
+
+    bentopdf-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:1080"
+
+    komodo-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:9120"
+
+    zerobyte-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:4096"
+
+    glance-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:2020"
+    
+    memos-service:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:5230"
+
+    nas-interface:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.xx:9999"

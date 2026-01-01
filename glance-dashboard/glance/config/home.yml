@@ -1,0 +1,476 @@
+# =======================
+# HOME PAGE - Dashboard Principal
+# =======================
+- name: Home
+  columns:
+    - size: small
+      widgets:
+        - type: server-stats
+          title: Server Stats
+          servers:
+            - type: local
+              name: NAS
+              hide-swap: false
+              hide-mountpoints-by-default: true
+              mountpoints:
+                "/volume1":
+                  hide: false
+                "/volume2":
+                  hide: false
+
+        - type: custom-api
+          title: Gluetun status
+          cache: 1m
+          url: http://${GLUETUN_URL}/v1/publicip/ip
+          headers:
+            X-API-Key: ${GLUETUN_API_KEY}
+          template: |
+            {{ if eq .Response.StatusCode 200 }}
+              {{ $ip := (.JSON.String "public_ip") }}
+              {{ $country := (.JSON.String "country") }}
+
+              {{ if eq $ip "" }}
+                <div>
+                  <div class="color-highlight size-h3">
+                    VPN OFF
+                    <span class="color-negative">●</span>
+                  </div>
+                </div>
+              {{ else }}
+                <div>
+                  <div class="color-highlight size-h3">
+                    VPN ON
+                    <span class="color-positive">●</span>
+                  </div>
+                  <div class="size-h5">
+                    {{ $ip }} - {{ $country }}
+                  </div>
+                </div>
+              {{ end }}
+
+            {{ else }}
+              <div style="color: var(--color-negative);">
+                Error: {{ .Response.StatusCode }} - {{ .Response.Status }}
+              </div>
+            {{ end }}
+
+        - type: custom-api
+          title: Cloudflared Tunnels
+          css-class: "widget-type-cloudflared"
+          cache: 4h
+          url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/cfd_tunnel/${CLOUDFLARE_TUNNEL_ID}/configurations
+          headers:
+            Authorization: Bearer ${CLOUDFLARE_API_KEY}
+          template: |
+            {{ $domain_name := ".your_domain" }}
+
+            <style>
+              .widget-type-cloudflared li {
+                margin-top: var(--list-half-gap); 
+                border-top: 1px solid var(--color-separator);
+                padding-top: var(--list-half-gap);
+              }
+            </style>
+            <ul class="dynamic-columns list-gap-15 list-with-separator">
+            {{ range .JSON.Array "result.config.ingress" }}
+              {{ if (.String "hostname") }}
+              <li class="flex items-center gap-20">
+                  <div class="shrink-0">
+                      <img class="docker-container-icon" src="https://developers.cloudflare.com/logo.svg" alt="" loading="lazy">
+                  </div>
+                  <div class="min-width-0 grow">
+                    <a href='https://{{ .String "hostname" }}' class="color-highlight size-title-dynamic block text-truncate" target="_blank" rel="noreferrer">{{ .String "hostname" | trimSuffix $domain_name }}</a>
+                    {{ if (.String "service") }}
+                    <div class="flex items-center gap-10" style="margin-bottom: 5px">
+                      <div class="size-h6 flex-1 text-left">
+                        <a href='{{ .String "service" | replaceAll "localhost" "192.168.0.xx" }}' target="_blank" rel="noreferrer">{{ .String "service" }}</a>
+                      </div>
+                    </div>
+                    {{ end}}
+                  </div>
+              </li>
+              {{ end }}
+            {{ end }}
+            </ul>
+
+        - type: custom-api
+          title: Tailscale Devices
+          title-url: https://login.tailscale.com/admin/machines
+          url: https://api.tailscale.com/api/v2/tailnet/-/devices
+          headers:
+            Authorization: Bearer ${TAILSCALE_API_KEY}
+          cache: 10m
+          template: |
+            {{/* User Variables */}}
+            {{/* Set to true if you'd like an indicator for online devices */}}
+            {{ $enableOnlineIndicator := false }}
+
+            <style>
+              .device-info-container {
+                position: relative;
+                overflow: hidden;
+                height: 1.5em;
+              }
+
+              .device-info {
+                display: flex;
+                transition: transform 0.2s ease, opacity 0.2s ease;
+              }
+
+              .device-ip {
+                position: absolute;
+                top: 0;
+                left: 0;
+                transform: translateY(-100%);
+                opacity: 0;
+                transition: transform 0.2s ease, opacity 0.2s ease;
+              }
+
+              .device-info-container:hover .device-info {
+                transform: translateY(100%);
+                opacity: 0;
+              }
+
+              .device-info-container:hover .device-ip {
+                transform: translateY(0);
+                opacity: 1;
+              }
+
+              .update-indicator {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background-color: var(--color-primary);
+                display: inline-block;
+                margin-left: 4px;
+                vertical-align: middle;
+              }
+
+              .offline-indicator {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background-color: var(--color-negative);
+                display: inline-block;
+                margin-left: 4px;
+                vertical-align: middle;
+              }
+
+              .online-indicator {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background-color: var(--color-positive);
+                display: inline-block;
+                margin-left: 4px;
+                vertical-align: middle;
+              }
+
+              .device-name-container {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              }
+
+              .indicators-container {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+              }
+            </style>
+            <ul class="list list-gap-10 collapsible-container" data-collapse-after="4">
+              {{ range .JSON.Array "devices" }}
+              <li>
+                <div class="flex items-center gap-10">
+                  <div class="device-name-container grow">
+                    <span class="size-h4 block text-truncate color-primary">
+                      {{ findMatch "^([^.]+)" (.String "name") }}
+                    </span>
+                    <div class="indicators-container">
+                      {{ if (.Bool "updateAvailable") }}
+                      <span class="update-indicator" data-popover-type="text" data-popover-text="Update Available"></span>
+                      {{ end }}
+
+                      {{ $lastSeen := .String "lastSeen" | parseTime "rfc3339" }}
+                      {{ if not ($lastSeen.After (offsetNow "-30s")) }}
+                      {{ $lastSeenTimezoned := $lastSeen.In now.Location }}
+                      <span class="offline-indicator" data-popover-type="text"
+                        data-popover-text="Offline - Last seen {{ $lastSeenTimezoned.Format " Jan 2 3:04pm" }}"></span>
+                      {{ else if $enableOnlineIndicator }}
+                        <span class="online-indicator" data-popover-type="text" data-popover-text="Online"></span>
+                      {{ end }}
+                    </div>
+                  </div>
+                </div>
+                <div class="device-info-container">
+                  <ul class="list-horizontal-text device-info">
+                    <li>{{ .String "os" }}</li>
+                    <li>{{ .String "user" }}</li>
+                  </ul>
+                  <div class="device-ip">
+                    {{ .String "addresses.0"}}
+                  </div>
+                </div>
+              </li>
+              {{ end }}
+            </ul>
+
+        - type: custom-api
+          title: Papra Stats
+          url: https://${PAPRA_URL}/api/organizations/${PAPRA_ORGANISATION_ID}/documents/statistics
+          skip-tls-verify: true
+          headers:
+            Authorization: Bearer ${PAPRA_API_KEY}
+            Accept: application/json
+          cache: 5m
+          subrequests:
+            documents-list:
+              url: https://${PAPRA_URL}/api/organizations/${PAPRA_ORGANISATION_ID}/documents
+              skip-tls-verify: true
+              headers:
+                Authorization: Bearer ${PAPRA_API_KEY}
+                Accept: application/json
+            organizations:
+              url: https://${PAPRA_URL}/api/organizations
+              skip-tls-verify: true
+              headers:
+                Authorization: Bearer ${PAPRA_API_KEY}
+                Accept: application/json
+          template: |
+            {{ $docsList := .Subrequest "documents-list" }}
+            {{ $orgId := "" }}
+            {{ if eq $docsList.Response.StatusCode 200 }}
+              {{ $orgId = $docsList.JSON.String "documents.0.organizationId" }}
+            {{ end }}
+            {{ $orgs := .Subrequest "organizations" }}
+            {{ $orgName := "" }}
+            {{ range $orgs.JSON.Array "organizations" }}
+              {{ if eq (.String "id") $orgId }}
+                {{ $orgName = .String "name" }}
+              {{ end }}
+            {{ end }}
+            {{ $baseUrl := findMatch "https?://[^/]+" .Response.Request.URL.String }}
+            {{ $orgUrl := concat $baseUrl "/organizations/" $orgId }}
+            <div class="flex justify-between text-center" style="margin-bottom: 12px;">
+              <div>
+                <div class="color-highlight size-h3">{{ .JSON.Int "organizationStats.documentsCount" | formatNumber }}</div>
+                <div class="size-h6 uppercase">Documents</div>
+              </div>
+              <div>
+                <div class="color-highlight size-h3">{{ div (.JSON.Int "organizationStats.documentsSize" | toFloat) 1000000 | printf "%.2f" }}</div>
+                <div class="size-h6 uppercase">Size (MB)</div>
+              </div>
+              <div>
+                <div class="color-highlight size-h3">{{ .JSON.Int "organizationStats.deletedDocumentsCount" | formatNumber }}</div>
+                <div class="size-h6 uppercase">Deleted</div>
+              </div>
+            </div>
+            <div class="flex justify-between text-center">
+              <div>
+                <div class="color-highlight size-h3">{{ .JSON.Int "organizationStats.totalDocumentsCount" | formatNumber }}</div>
+                <div class="size-h6 uppercase">Total Documents</div>
+              </div>
+              <div>
+                <div class="color-highlight size-h3">{{ div (.JSON.Int "organizationStats.totalDocumentsSize" | toFloat) 1000000 | printf "%.2f" }}</div>
+                <div class="size-h6 uppercase">Total Size (MB)</div>
+              </div>
+            </div>
+    
+    - size: full
+      widgets:
+        - type: group
+          widgets:
+            - type: monitor
+              title: Jellyfin Galaxy
+              cache: 10m
+              sites:
+                - title: Jellyfin
+                  url: https://jellyfin.your_domain
+                  icon: di:jellyfin
+                  timeout: 30s
+                - title: Sonarr
+                  url: https://sonarr.your_domain
+                  icon: di:sonarr
+                  timeout: 30s
+                - title: Radarr
+                  url: https://radarr.your_domain
+                  icon: di:radarr
+                  timeout: 30s
+                - title: Prowlarr
+                  url: https://prowlarr.your_domain
+                  icon: di:prowlarr
+                  timeout: 30s
+                - title: Jellyseerr
+                  url: https://jellyseerr.your_domain
+                  icon: di:jellyseerr
+                  timeout: 30s
+                - title: qBittorrent
+                  url: https://qb.your_domain
+                  icon: di:qbittorrent
+                  timeout: 30s
+                - title: Autobrr
+                  url: https://autobrr.your_domain
+                  icon: di:autobrr
+                  timeout: 30s
+                - title: Qui
+                  url: https://qui.your_domain
+                  icon: di:qui
+                  timeout: 30s
+
+        - type: group
+          widgets:
+            - type: monitor
+              title: Applications
+              cache: 10m
+              sites:
+                - title: Komodo
+                  url: https://komodo.your_domain
+                  icon: di:komodo
+                  timeout: 30s
+                - title: Dozzle
+                  url: https://dozzle.your_domain
+                  icon: di:dozzle
+                  timeout: 30s
+                - title: AdGuard
+                  url: https://adguard.your_domain
+                  icon: di:adguard-home
+                  timeout: 30s
+                - title: Linkding
+                  url: https://linkding.your_domain
+                  icon: di:linkding
+                  timeout: 30s
+                - title: Papra
+                  url: https://papra.your_domain
+                  icon: di:papra
+                  timeout: 30s
+                - title: Immich
+                  url: https://immich.your_domain
+                  icon: di:immich
+                  timeout: 30s
+                - title: Memos
+                  url: https://memos.your_domain
+                  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/memos.webp
+                  timeout: 30s
+                - title: BentoPDF
+                  url: https://bentopdf.your_domain
+                  icon: di:bentopdf
+                  timeout: 30s
+                - title: Zerobyte
+                  url: https://zerobyte.your_domain
+                  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/zerobyte.webp
+                  timeout: 30s
+                - title: NAS
+                  url: https://nas.your_domain
+                  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/webp/ugreen-nas.webp
+                  timeout: 30s
+    
+    - size: small
+      widgets:
+        - type: releases
+          title: 🚀 New Releases
+          token: ${GITHUB_TOKEN}
+          show-source-icon: true
+          collapse-after: 5
+          limit: 30
+          cache: 1h
+          repositories:
+            - jellyfin/jellyfin
+            - fallenbagel/jellyseerr
+            - glanceapp/glance
+            - Sonarr/Sonarr
+            - Radarr/Radarr
+            - Prowlarr/Prowlarr
+            - qbittorrent/qBittorrent
+            - traefik/traefik
+            - autobrr/autobrr
+            - moghtech/komodo
+            - usememos/memos
+            - alam00000/bentopdf
+            - sissbruecker/linkding
+            - papra-hq/papra
+            - immich-app/immich
+            - amir20/dozzle
+            - AdguardTeam/AdGuardHome
+            - qdm12/gluetun
+            - autobrr/qui
+            - nicotsx/zerobyte
+            - cloudflare/cloudflared
+            - tailscale/tailscale
+
+        - type: twitch-channels
+          title: Twitch
+          channels:
+            - krl_stream
+            - eslcs
+            - blastpremier
+
+        - type: custom-api
+          title: "Jellyfin Stats"
+          base-url: ${JELLYFIN_URL}
+          options:
+            url: ${JELLYFIN_URL}
+            key: ${JELLYFIN_API_KEY}
+          template: |
+            {{ $url := .Options.StringOr "url" "" }}
+            {{ $key := .Options.StringOr "key" "" }}
+
+            {{- if or (eq $url "") (eq $key "") -}}
+
+              <p>Error: The URL or API Key was not configured in the widget options.</p>
+              
+            {{- else -}}
+
+              {{- $requestUrl := printf "%s/emby/Items/Counts?api_key=%s" $url $key -}}
+              {{- $jellyfinData := newRequest $requestUrl | getResponse -}}
+
+              {{- if eq $jellyfinData.Response.StatusCode 200 -}}
+                <div class="flex flex-column gap-5">
+                  <div class="flex justify-between text-center">
+                    <div>
+                      <div class="color-highlight size-h3">{{ $jellyfinData.JSON.Int "MovieCount" | formatNumber }}</div>
+                      <div class="size-h5 uppercase">Movies</div>
+                    </div>
+
+                    <div>
+                      <div class="color-highlight size-h3">{{ $jellyfinData.JSON.Int "SeriesCount" | formatNumber }}</div>
+                      <div class="size-h5 uppercase">TV Shows</div>
+                    </div>
+
+                    <div>
+                      <div class="color-highlight size-h3">{{ $jellyfinData.JSON.Int "EpisodeCount" | formatNumber }}</div>
+                      <div class="size-h5 uppercase">Episodes</div>
+                    </div>
+
+                    <div>
+                      <div class="color-highlight size-h3">{{ $jellyfinData.JSON.Int "SongCount" | formatNumber }}</div>
+                      <div class="size-h5 uppercase">Songs</div>
+                    </div>
+                  </div>
+                </div>
+              {{- else -}}
+                <p>Failed: {{ $jellyfinData.Response.Status }}</p>
+              {{- end -}}
+            {{- end -}}
+        
+        - type: custom-api
+          title: Immich stats
+          cache: 1d
+          url: ${IMMICH_URL}/api/server/statistics
+          headers:
+            x-api-key: ${IMMICH_API_KEY}
+            Accept: application/json
+          template: |
+            <div class="flex justify-between text-center">
+              <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "photos" | formatNumber }}</div>
+                  <div class="size-h6">PHOTOS</div>
+              </div>
+              <div>
+                  <div class="color-highlight size-h3">{{ .JSON.Int "videos" | formatNumber }}</div>
+                  <div class="size-h6">VIDEOS</div>
+              </div>
+              <div>
+                  <div class="color-highlight size-h3">{{ div (.JSON.Int "usage" | toFloat) 1073741824 | toInt | formatNumber }}GB</div>
+                  <div class="size-h6">USAGE</div>
+              </div>
+            </div>

@@ -1,0 +1,46 @@
+services:
+  glance:
+    container_name: glance
+    image: glanceapp/glance
+    volumes:
+      - ./glance/config:/app/config
+      - /etc/localtime:/etc/localtime:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /volume1:/volume1:ro
+      - /volume2:/volume2:ro
+    environment:
+      # Jellyfin
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      - JELLYFIN_URL=${JELLYFIN_URL}
+      - JELLYFIN_USER_ID=${JELLYFIN_USER_ID}
+      # Jellyseerr
+      - JELLYSEERR_API_KEY=${JELLYSEERR_API_KEY}
+      # Prowlarr
+      - PROWLARR_API_KEY=${PROWLARR_API_KEY}
+      - PROWLARR_URL=${PROWLARR_URL}
+      - PROWLARR_API_URL=${PROWLARR_API_URL}
+      - PROWLARR_KEY=${PROWLARR_KEY}
+      - PROWLARR_COLLAPSE_AFTER=5
+      # qBittorrent
+      - QBITTORRENT_IP=${QBITTORRENT_IP}
+      # Gluetun VPN
+      - GLUETUN_URL=${GLUETUN_URL}
+      - GLUETUN_API_KEY=${GLUETUN_API_KEY}
+      # Cloudflare
+      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
+      - CLOUDFLARE_TUNNEL_ID=${CLOUDFLARE_TUNNEL_ID}
+      - CLOUDFLARE_API_KEY=${CLOUDFLARE_API_KEY}
+      # Immich
+      - IMMICH_URL=${IMMICH_URL}
+      - IMMICH_API_KEY=${IMMICH_API_KEY}
+      # Papra
+      - PAPRA_URL=${PAPRA_URL}
+      - PAPRA_ORGANISATION_ID=${PAPRA_ORGANISATION_ID}
+      - PAPRA_API_KEY=${PAPRA_API_KEY}
+      # Tailscale
+      - TAILSCALE_API_KEY=${TAILSCALE_API_KEY}
+      # GitHub
+      - GITHUB_TOKEN=${GITHUB_TOKEN}
+    ports:
+      - ${GLANCE_PORT}:8080
+    restart: unless-stopped
