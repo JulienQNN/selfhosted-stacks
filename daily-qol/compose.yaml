@@ -12,7 +12,18 @@ services:
       - MEMOS_PORT=${MEMOS_HOST_PORT}
       - MEMOS_DATA=/var/opt/memos
     restart: unless-stopped
-  
+
+  notediscovery:
+    image: ghcr.io/gamosoft/notediscovery:latest
+    container_name: notediscovery
+    ports:
+      - ${NOTEDICOVERY_HOST_PORT}:8000
+    volumes:
+      - ./notediscovery/data:/app/data
+    environment:
+      - TZ=${TZ}
+    restart: unless-stopped
+
   linkding:
     container_name: linkding
     image: sissbruecker/linkding:latest
