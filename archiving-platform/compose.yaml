@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
   
   attachment-downloader:
-    image: jantek/attachment-downloader:1.2.7
+    image: ghcr.io/julienqnn/attachment-downloader:latest
     environment:
       AD_HOST: imap.gmail.com
       AD_USERNAME: ${AD_USERNAME}
